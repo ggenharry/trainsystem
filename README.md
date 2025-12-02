@@ -231,9 +231,6 @@ go build -o residency-training backend/main.go
 
 如有问题或建议，请联系：
 
-- 邮箱：your-email@example.com
-- 电话：12345678900
+- 邮箱：genharry@163.com
 
-## 许可证
 
-本项目采用MIT许可证，详见LICENSE文件。
