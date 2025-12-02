@@ -1,0 +1,26 @@
+# 系统配置文件
+# 请根据实际环境修改以下配置项
+
+# 运行环境: development, testing, production
+environment: "development"
+
+# 数据库连接信息 - 请根据实际PostgreSQL配置修改
+# 格式: host=主机地址 user=用户名 password=密码 dbname=数据库名 port=端口号
+# 注意：需要确保PostgreSQL服务已启动，且用户有创建数据库的权限
+database_url: "host=localhost user=postgres password=123456 dbname=residency_training port=5432 sslmode=disable TimeZone=Asia/Shanghai"
+
+# JWT密钥 - 生产环境请使用复杂的随机字符串
+jwt_secret: "residency-training-secret-key"
+
+# 服务器端口
+server_port: "8080"
+
+# Redis连接信息
+redis_url: "localhost:6379"
+
+# MinIO对象存储配置
+minio:
+  endpoint: "localhost:9000"
+  access_key: "minioadmin"
+  secret_key: "minioadmin"
+  use_ssl: false

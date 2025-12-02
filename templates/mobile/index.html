@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>住院医师规培管理 - 首页</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="/static/css/mobile/index.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background-color: #007bff;
+            color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        .username {
+            margin-right: 15px;
+            font-weight: 600;
+        }
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .main-content {
+            flex: 1;
+            padding: 20px;
+        }
+        .user-info-card {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .user-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .user-info-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        .user-info-label {
+            font-weight: 600;
+            color: #555;
+        }
+        .user-info-value {
+            color: #333;
+        }
+        .current-rotation {
+            background-color: #e3f2fd;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .current-rotation h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #007bff;
+        }
+        .current-rotation p {
+            margin: 5px 0;
+            color: #555;
+        }
+        .task-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .task-card {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .task-card:hover {
+            transform: translateY(-5px);
+        }
+        .task-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #007bff;
+        }
+        .task-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .task-count {
+            font-size: 24px;
+            font-weight: 700;
+            color: #007bff;
+        }
+        .feature-menu {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .feature-menu h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .feature-item {
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .feature-item:hover {
+            transform: translateY(-5px);
+        }
+        .feature-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+            color: #007bff;
+        }
+        .feature-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .footer {
+            background-color: #fff;
+            padding: 15px 20px;
+            box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .footer-item {
+            text-align: center;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+        .footer-item:hover {
+            color: #007bff;
+        }
+        .footer-item.active {
+            color: #007bff;
+        }
+        .footer-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        .footer-title {
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>住院医师规培管理</h1>
+        <div class="header-right">
+            <span class="username" id="username">学员</span>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fa fa-sign-out"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="user-info-card">
+            <div class="user-info-item">
+                <span class="user-info-label">姓名</span>
+                <span class="user-info-value" id="name">张三</span>
+            </div>
+            <div class="user-info-item">
+                <span class="user-info-label">学号</span>
+                <span class="user-info-value" id="studentId">20230001</span>
+            </div>
+            <div class="user-info-item">
+                <span class="user-info-label">专业</span>
+                <span class="user-info-value" id="specialty">内科</span>
+            </div>
+            <div class="user-info-item">
+                <span class="user-info-label">规培基地</span>
+                <span class="user-info-value" id="base">北京协和医院</span>
+            </div>
+        </div>
+
+        <div class="current-rotation">
+            <h3><i class="fa fa-hospital-o"></i> 当前轮转</h3>
+            <p><strong>科室：</strong><span id="currentDepartment">内科</span></p>
+            <p><strong>起止时间：</strong><span id="rotationPeriod">2023-09-01 至 2023-09-30</span></p>
+            <p><strong>带教老师：</strong><span id="teacher">李医生</span></p>
+        </div>
+
+        <div class="task-cards">
+            <div class="task-card">
+                <div class="task-icon"><i class="fa fa-tasks"></i></div>
+                <div class="task-title">待完成任务</div>
+                <div class="task-count" id="pendingTasks">3</div>
+            </div>
+            <div class="task-card">
+                <div class="task-icon"><i class="fa fa-calendar"></i></div>
+                <div class="task-title">本月活动</div>
+                <div class="task-count" id="monthlyActivities">5</div>
+            </div>
+            <div class="task-card">
+                <div class="task-icon"><i class="fa fa-star"></i></div>
+                <div class="task-title">待评价</div>
+                <div class="task-count" id="pendingEvaluations">2</div>
+            </div>
+        </div>
+
+        <div class="feature-menu">
+            <h3>功能菜单</h3>
+            <div class="feature-grid">
+                <div class="feature-item" onclick="goToRotationPlan()">
+                    <div class="feature-icon"><i class="fa fa-calendar"></i></div>
+                    <div class="feature-title">轮转计划</div>
+                </div>
+                <div class="feature-item" onclick="goToTeachingActivities()">
+                    <div class="feature-icon"><i class="fa fa-graduation-cap"></i></div>
+                    <div class="feature-title">教学活动</div>
+                </div>
+                <div class="feature-item" onclick="goToEvaluation()">
+                    <div class="feature-icon"><i class="fa fa-star"></i></div>
+                    <div class="feature-title">评价</div>
+                </div>
+                <div class="feature-item" onclick="goToDepartmentTasks()">
+                    <div class="feature-icon"><i class="fa fa-tasks"></i></div>
+                    <div class="feature-title">科室任务</div>
+                </div>
+                <div class="feature-item" onclick="goToResidentFile()">
+                    <div class="feature-icon"><i class="fa fa-file-text-o"></i></div>
+                    <div class="feature-title">规培档案</div>
+                </div>
+                <div class="feature-item" onclick="goToStatistics()">
+                    <div class="feature-icon"><i class="fa fa-bar-chart"></i></div>
+                    <div class="feature-title">统计分析</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-item active">
+            <div class="footer-icon"><i class="fa fa-home"></i></div>
+            <div class="footer-title">首页</div>
+        </div>
+        <div class="footer-item">
+            <div class="footer-icon"><i class="fa fa-calendar"></i></div>
+            <div class="footer-title">轮转</div>
+        </div>
+        <div class="footer-item">
+            <div class="footer-icon"><i class="fa fa-tasks"></i></div>
+            <div class="footer-title">任务</div>
+        </div>
+        <div class="footer-item">
+            <div class="footer-icon"><i class="fa fa-user"></i></div>
+            <div class="footer-title">我的</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 页面加载时获取用户信息和统计数据
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUserInfo();
+            await loadDashboardData();
+        });
+
+        // 加载用户信息
+        async function loadUserInfo() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/mobile/login';
+                    return;
+                }
+
+                // 这里可以调用API获取用户信息，暂时使用模拟数据
+                document.getElementById('username').textContent = '张三';
+                document.getElementById('name').textContent = '张三';
+                document.getElementById('studentId').textContent = '20230001';
+                document.getElementById('specialty').textContent = '内科';
+                document.getElementById('base').textContent = '北京协和医院';
+                document.getElementById('currentDepartment').textContent = '内科';
+                document.getElementById('rotationPeriod').textContent = '2023-09-01 至 2023-09-30';
+                document.getElementById('teacher').textContent = '李医生';
+            } catch (error) {
+                console.error('Failed to load user info:', error);
+                window.location.href = '/mobile/login';
+            }
+        }
+
+        // 加载仪表盘数据
+        async function loadDashboardData() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/mobile/login';
+                    return;
+                }
+
+                // 这里可以调用API获取统计数据，暂时使用模拟数据
+                document.getElementById('pendingTasks').textContent = '3';
+                document.getElementById('monthlyActivities').textContent = '5';
+                document.getElementById('pendingEvaluations').textContent = '2';
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+            }
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/mobile/login';
+        }
+
+        // 跳转到轮转计划
+        function goToRotationPlan() {
+            alert('跳转到轮转计划页面');
+        }
+
+        // 跳转到教学活动
+        function goToTeachingActivities() {
+            alert('跳转到教学活动页面');
+        }
+
+        // 跳转到评价
+        function goToEvaluation() {
+            alert('跳转到评价页面');
+        }
+
+        // 跳转到科室任务
+        function goToDepartmentTasks() {
+            alert('跳转到科室任务页面');
+        }
+
+        // 跳转到规培档案
+        function goToResidentFile() {
+            alert('跳转到规培档案页面');
+        }
+
+        // 跳转到统计分析
+        function goToStatistics() {
+            alert('跳转到统计分析页面');
+        }
+    </script>
+</body>
+</html>

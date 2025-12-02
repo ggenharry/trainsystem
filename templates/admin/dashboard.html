@@ -1,0 +1,336 @@
+{{define "content"}}
+<div class="page-header">
+    <h1 class="page-title">仪表盘</h1>
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="refreshDashboard()">
+            <i class="fa fa-refresh"></i> 刷新数据
+        </button>
+        <button class="btn btn-secondary" onclick="exportDashboard()">
+            <i class="fa fa-download"></i> 导出报表
+        </button>
+    </div>
+</div>
+
+<!-- 数据统计卡片 -->
+<div class="dashboard-cards">
+    <div class="card">
+        <div class="card-icon"><i class="fa fa-users"></i></div>
+        <div class="card-title">总学员数</div>
+        <div class="card-value" id="totalStudents">0</div>
+    </div>
+    <div class="card">
+        <div class="card-icon"><i class="fa fa-user-md"></i></div>
+        <div class="card-title">总导师数</div>
+        <div class="card-value" id="totalTeachers">0</div>
+    </div>
+    <div class="card">
+        <div class="card-icon"><i class="fa fa-hospital-o"></i></div>
+        <div class="card-title">总科室数</div>
+        <div class="card-value" id="totalDepartments">0</div>
+    </div>
+    <div class="card">
+        <div class="card-icon"><i class="fa fa-calendar"></i></div>
+        <div class="card-title">本月教学活动</div>
+        <div class="card-value" id="monthlyActivities">0</div>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- 最新轮转计划 -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">最新轮转计划</h3>
+            <a href="/admin/rotation/plans" class="btn btn-sm btn-primary" style="float: right; margin-top: -30px;">
+                查看全部
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>学员姓名</th>
+                        <th>开始时间</th>
+                        <th>结束时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="rotationPlansTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 即将开始的教学活动 -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">即将开始的教学活动</h3>
+            <a href="/admin/tasks/teaching" class="btn btn-sm btn-primary" style="float: right; margin-top: -30px;">
+                查看全部
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>活动名称</th>
+                        <th>科室</th>
+                        <th>活动类型</th>
+                        <th>开始时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="upcomingActivitiesTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+    <!-- 轮转分布统计图表 -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">轮转分布统计</h3>
+        </div>
+        <div class="card-body">
+            <div id="rotationDistributionChart" style="height: 300px;"></div>
+        </div>
+    </div>
+
+    <!-- 最近评价结果统计 -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">最近评价结果统计</h3>
+        </div>
+        <div class="card-body">
+            <div id="evaluationChart" style="height: 300px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面加载时获取仪表盘数据
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadDashboardData();
+        await loadRotationPlans();
+        await loadUpcomingActivities();
+        initCharts();
+    });
+
+    // 加载仪表盘数据
+    async function loadDashboardData() {
+        try {
+            const data = await apiRequest('/api/v1/statistics/dashboard-summary');
+            if (data) {
+                document.getElementById('totalStudents').textContent = data.totalStudents || '0';
+                document.getElementById('totalTeachers').textContent = data.totalTeachers || '0';
+                document.getElementById('totalDepartments').textContent = data.totalDepartments || '0';
+                document.getElementById('monthlyActivities').textContent = data.monthlyActivities || '0';
+            } else {
+                // 使用模拟数据
+                document.getElementById('totalStudents').textContent = '120';
+                document.getElementById('totalTeachers').textContent = '45';
+                document.getElementById('totalDepartments').textContent = '28';
+                document.getElementById('monthlyActivities').textContent = '15';
+            }
+        } catch (error) {
+            console.error('Failed to load dashboard data:', error);
+        }
+    }
+
+    // 加载最新轮转计划
+    async function loadRotationPlans() {
+        try {
+            const data = await apiRequest('/api/v1/rotation-plans?limit=5&sort=created_at&order=desc');
+            const tableBody = document.getElementById('rotationPlansTable');
+            tableBody.innerHTML = '';
+
+            if (data && data.length > 0) {
+                data.forEach(plan => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${plan.studentName}</td>
+                        <td>${formatDate(plan.startTime)}</td>
+                        <td>${formatDate(plan.endTime)}</td>
+                        <td>${getStatusBadge(plan.status)}</td>
+                        <td>
+                            <a href="/admin/rotation/plans/view/${plan.id}" class="btn btn-primary btn-sm">查看</a>
+                            <a href="/admin/rotation/plans/edit/${plan.id}" class="btn btn-warning btn-sm">编辑</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                // 使用模拟数据
+                const rotationPlans = [
+                    { id: 1, studentName: '张三', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+                    { id: 2, studentName: '李四', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+                    { id: 3, studentName: '王五', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+                ];
+
+                rotationPlans.forEach(plan => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${plan.studentName}</td>
+                        <td>${plan.startTime}</td>
+                        <td>${plan.endTime}</td>
+                        <td><span class="badge bg-success">${plan.status}</span></td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm">查看</a>
+                            <a href="#" class="btn btn-warning btn-sm">编辑</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load rotation plans:', error);
+        }
+    }
+
+    // 加载即将开始的教学活动
+    async function loadUpcomingActivities() {
+        try {
+            const data = await apiRequest('/api/v1/teaching-activities?upcoming=true&limit=5');
+            const tableBody = document.getElementById('upcomingActivitiesTable');
+            tableBody.innerHTML = '';
+
+            if (data && data.length > 0) {
+                data.forEach(activity => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${activity.name}</td>
+                        <td>${activity.department}</td>
+                        <td>${activity.type}</td>
+                        <td>${formatDateTime(activity.startTime)}</td>
+                        <td>
+                            <a href="/admin/tasks/teaching/view/${activity.id}" class="btn btn-primary btn-sm">查看</a>
+                            <a href="/admin/tasks/sign-in/${activity.id}" class="btn btn-success btn-sm">签到</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                // 使用模拟数据
+                const activities = [
+                    { id: 1, name: '内科教学查房', department: '内科', type: '教学查房', startTime: '2023-09-15 14:30' },
+                    { id: 2, name: '外科手术示教', department: '外科', type: '临床示教', startTime: '2023-09-16 09:00' },
+                    { id: 3, name: '妇产科病例讨论', department: '妇产科', type: '病例讨论', startTime: '2023-09-18 16:00' },
+                ];
+
+                activities.forEach(activity => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${activity.name}</td>
+                        <td>${activity.department}</td>
+                        <td>${activity.type}</td>
+                        <td>${activity.startTime}</td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm">查看</a>
+                            <a href="#" class="btn btn-success btn-sm">签到</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load upcoming activities:', error);
+        }
+    }
+
+    // 初始化图表
+    function initCharts() {
+        // 这里可以使用Chart.js等图表库初始化图表
+        // 暂时使用简单的占位符文本
+        document.getElementById('rotationDistributionChart').innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100%; color: #666;">轮转分布统计图表</div>';
+        document.getElementById('evaluationChart').innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100%; color: #666;">评价结果统计图表</div>';
+    }
+
+    // 刷新仪表盘
+    function refreshDashboard() {
+        loadDashboardData();
+        loadRotationPlans();
+        loadUpcomingActivities();
+        initCharts();
+    }
+
+    // 导出报表
+    function exportDashboard() {
+        alert('导出报表功能将在未来版本中实现');
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('zh-CN');
+    }
+
+    // 格式化日期时间
+    function formatDateTime(dateTimeString) {
+        if (!dateTimeString) return '';
+        const date = new Date(dateTimeString);
+        return date.toLocaleString('zh-CN');
+    }
+
+    // 获取状态标签
+    function getStatusBadge(status) {
+        const statusMap = {
+            '进行中': 'bg-success',
+            '已完成': 'bg-secondary',
+            '待开始': 'bg-warning',
+            '已取消': 'bg-danger'
+        };
+        return `<span class="badge ${statusMap[status] || 'bg-primary'}">${status}</span>`;
+    }
+</script>
+
+<style>
+    .dashboard-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .dashboard-cards .card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .dashboard-cards .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    
+    .card-icon {
+        font-size: 32px;
+        margin-bottom: 15px;
+        color: #007bff;
+    }
+    
+    .card-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 10px;
+    }
+    
+    .card-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #333;
+    }
+    
+    .badge {
+        padding: 5px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+</style>
+{{end}}
+
+{{template "admin/layouts/main.html" .}}

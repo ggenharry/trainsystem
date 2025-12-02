@@ -1,0 +1,386 @@
+{{define "content"}}
+<div class="page-header">
+    <h1 class="page-title">科室管理</h1>
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="openAddDepartmentModal()">
+            <i class="fa fa-plus"></i> 新增科室
+        </button>
+        <button class="btn btn-secondary" onclick="exportDepartments()">
+            <i class="fa fa-download"></i> 导出数据
+        </button>
+    </div>
+</div>
+
+<!-- 搜索和筛选区域 -->
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-body">
+        <div class="row" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 15px; align-items: end;">
+            <div class="form-group">
+                <label class="form-label">科室名称</label>
+                <input type="text" id="searchName" class="form-control" placeholder="请输入科室名称">
+            </div>
+            <div class="form-group">
+                <label class="form-label">负责人</label>
+                <input type="text" id="searchManager" class="form-control" placeholder="请输入负责人姓名">
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="searchDepartments()">
+                    <i class="fa fa-search"></i> 搜索
+                </button>
+                <button class="btn btn-secondary" onclick="resetSearch()" style="margin-left: 10px;">
+                    <i class="fa fa-refresh"></i> 重置
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据表格 -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                        </th>
+                        <th>科室名称</th>
+                        <th>科室代码</th>
+                        <th>负责人</th>
+                        <th>联系电话</th>
+                        <th>学员人数</th>
+                        <th>导师人数</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="departmentsTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页控件 -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+            <div>
+                共 <span id="totalCount">0</span> 条数据
+            </div>
+            <div class="pagination" id="pagination">
+                <!-- 动态生成分页按钮 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增/编辑科室模态框 -->
+<div class="modal" id="departmentModal" tabindex="-1" aria-labelledby="departmentModalLabel" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="departmentModalLabel">新增科室</h5>
+                <button type="button" class="btn-close" onclick="closeDepartmentModal()"></button>
+            </div>
+            <div class="modal-body">
+                <form id="departmentForm">
+                    <input type="hidden" id="departmentId">
+                    <div class="form-group">
+                        <label class="form-label">科室名称 *</label>
+                        <input type="text" id="formName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">科室代码 *</label>
+                        <input type="text" id="formCode" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">负责人 *</label>
+                        <select id="formManagerId" class="form-control" required>
+                            <option value="">请选择负责人</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系电话</label>
+                        <input type="tel" id="formPhone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">科室描述</label>
+                        <textarea id="formDescription" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeDepartmentModal()">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveDepartment()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面加载时获取数据
+    let currentPage = 1;
+    const pageSize = 10;
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadDepartments();
+        await loadManagers();
+    });
+
+    // 加载科室列表
+    async function loadDepartments() {
+        try {
+            const name = document.getElementById('searchName').value;
+            const manager = document.getElementById('searchManager').value;
+            
+            const queryParams = new URLSearchParams({
+                page: currentPage,
+                page_size: pageSize
+            });
+            
+            if (name) queryParams.append('name', name);
+            if (manager) queryParams.append('manager', manager);
+            
+            const data = await apiRequest(`/api/v1/departments?${queryParams.toString()}`);
+            const tableBody = document.getElementById('departmentsTable');
+            tableBody.innerHTML = '';
+            
+            if (data && data.items && data.items.length > 0) {
+                data.items.forEach(dept => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="dept-checkbox" value="${dept.id}"></td>
+                        <td>${dept.name}</td>
+                        <td>${dept.code}</td>
+                        <td>${dept.managerName || '-'}</td>
+                        <td>${dept.phone || '-'}</td>
+                        <td>${dept.studentCount || 0}</td>
+                        <td>${dept.teacherCount || 0}</td>
+                        <td>${formatDate(dept.createdAt)}</td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm" onclick="viewDepartment(${dept.id})">查看</a>
+                            <a href="#" class="btn btn-warning btn-sm" onclick="editDepartment(${dept.id})">编辑</a>
+                            <button class="btn btn-danger btn-sm" onclick="deleteDepartment(${dept.id})">删除</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                document.getElementById('totalCount').textContent = data.total || 0;
+                renderPagination(data.total || 0);
+            } else {
+                // 使用模拟数据
+                const mockDepartments = [
+                    { id: 1, name: '内科', code: 'MED', managerName: '王教授', phone: '13800138001', studentCount: 45, teacherCount: 8, createdAt: '2023-01-15' },
+                    { id: 2, name: '外科', code: 'SURG', managerName: '李教授', phone: '13800138002', studentCount: 38, teacherCount: 10, createdAt: '2023-01-15' },
+                    { id: 3, name: '妇产科', code: 'OBGYN', managerName: '张教授', phone: '13800138003', studentCount: 25, teacherCount: 6, createdAt: '2023-01-15' },
+                    { id: 4, name: '儿科', code: 'PEDI', managerName: '赵教授', phone: '13800138004', studentCount: 32, teacherCount: 7, createdAt: '2023-01-15' },
+                    { id: 5, name: '神经科', code: 'NEURO', managerName: '刘教授', phone: '13800138005', studentCount: 22, teacherCount: 5, createdAt: '2023-01-15' },
+                    { id: 6, name: '精神科', code: 'PSYCH', managerName: '陈教授', phone: '13800138006', studentCount: 18, teacherCount: 4, createdAt: '2023-01-15' },
+                    { id: 7, name: '皮肤科', code: 'DERM', managerName: '黄教授', phone: '13800138007', studentCount: 15, teacherCount: 3, createdAt: '2023-01-15' },
+                    { id: 8, name: '眼科', code: 'OPTH', managerName: '孙教授', phone: '13800138008', studentCount: 12, teacherCount: 3, createdAt: '2023-01-15' },
+                    { id: 9, name: '耳鼻喉科', code: 'ENT', managerName: '周教授', phone: '13800138009', studentCount: 10, teacherCount: 2, createdAt: '2023-01-15' },
+                    { id: 10, name: '口腔科', code: 'DENT', managerName: '吴教授', phone: '13800138010', studentCount: 15, teacherCount: 4, createdAt: '2023-01-15' },
+                ];
+                
+                mockDepartments.forEach(dept => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="dept-checkbox" value="${dept.id}"></td>
+                        <td>${dept.name}</td>
+                        <td>${dept.code}</td>
+                        <td>${dept.managerName || '-'}</td>
+                        <td>${dept.phone || '-'}</td>
+                        <td>${dept.studentCount || 0}</td>
+                        <td>${dept.teacherCount || 0}</td>
+                        <td>${dept.createdAt}</td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm">查看</a>
+                            <a href="#" class="btn btn-warning btn-sm">编辑</a>
+                            <button class="btn btn-danger btn-sm">删除</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                document.getElementById('totalCount').textContent = mockDepartments.length;
+                renderPagination(mockDepartments.length);
+            }
+        } catch (error) {
+            console.error('Failed to load departments:', error);
+        }
+    }
+
+    // 加载负责人列表
+    async function loadManagers() {
+        try {
+            const data = await apiRequest('/api/v1/users?type=teacher');
+            const managerSelect = document.getElementById('formManagerId');
+            
+            if (data && data.items && data.items.length > 0) {
+                data.items.forEach(manager => {
+                    const option = document.createElement('option');
+                    option.value = manager.id;
+                    option.textContent = manager.name;
+                    managerSelect.appendChild(option);
+                });
+            } else {
+                // 添加模拟数据
+                const mockManagers = [
+                    { id: 1, name: '王教授' },
+                    { id: 2, name: '李教授' },
+                    { id: 3, name: '张教授' },
+                    { id: 4, name: '赵教授' },
+                    { id: 5, name: '刘教授' }
+                ];
+                mockManagers.forEach(manager => {
+                    const option = document.createElement('option');
+                    option.value = manager.id;
+                    option.textContent = manager.name;
+                    managerSelect.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load managers:', error);
+        }
+    }
+
+    // 搜索科室
+    function searchDepartments() {
+        currentPage = 1;
+        loadDepartments();
+    }
+
+    // 重置搜索
+    function resetSearch() {
+        document.getElementById('searchName').value = '';
+        document.getElementById('searchManager').value = '';
+        currentPage = 1;
+        loadDepartments();
+    }
+
+    // 全选/取消全选
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.dept-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = selectAll.checked;
+        });
+    }
+
+    // 打开新增科室模态框
+    function openAddDepartmentModal() {
+        document.getElementById('departmentModalLabel').textContent = '新增科室';
+        document.getElementById('departmentForm').reset();
+        document.getElementById('departmentId').value = '';
+        document.getElementById('departmentModal').style.display = 'block';
+    }
+
+    // 关闭模态框
+    function closeDepartmentModal() {
+        document.getElementById('departmentModal').style.display = 'none';
+    }
+
+    // 编辑科室
+    async function editDepartment(id) {
+        try {
+            const department = await apiRequest(`/api/v1/departments/${id}`);
+            if (department) {
+                document.getElementById('departmentModalLabel').textContent = '编辑科室';
+                document.getElementById('departmentId').value = department.id;
+                document.getElementById('formName').value = department.name;
+                document.getElementById('formCode').value = department.code;
+                document.getElementById('formManagerId').value = department.managerId;
+                document.getElementById('formPhone').value = department.phone;
+                document.getElementById('formDescription').value = department.description;
+                document.getElementById('departmentModal').style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Failed to get department:', error);
+        }
+    }
+
+    // 保存科室
+    async function saveDepartment() {
+        try {
+            const id = document.getElementById('departmentId').value;
+            const departmentData = {
+                name: document.getElementById('formName').value,
+                code: document.getElementById('formCode').value,
+                managerId: document.getElementById('formManagerId').value,
+                phone: document.getElementById('formPhone').value,
+                description: document.getElementById('formDescription').value
+            };
+            
+            let method = 'POST';
+            let url = '/api/v1/departments';
+            
+            if (id) {
+                method = 'PUT';
+                url = `/api/v1/departments/${id}`;
+            }
+            
+            await apiRequest(url, method, departmentData);
+            closeDepartmentModal();
+            loadDepartments();
+        } catch (error) {
+            console.error('Failed to save department:', error);
+        }
+    }
+
+    // 删除科室
+    async function deleteDepartment(id) {
+        if (confirm('确定要删除该科室吗？删除后相关轮转记录和分配将受到影响！')) {
+            try {
+                await apiRequest(`/api/v1/departments/${id}`, 'DELETE');
+                loadDepartments();
+            } catch (error) {
+                console.error('Failed to delete department:', error);
+            }
+        }
+    }
+
+    // 导出科室数据
+    function exportDepartments() {
+        alert('导出功能将在未来版本中实现');
+    }
+
+    // 渲染分页控件
+    function renderPagination(totalCount) {
+        const totalPages = Math.ceil(totalCount / pageSize);
+        const pagination = document.getElementById('pagination');
+        pagination.innerHTML = '';
+        
+        // 简化的分页实现
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, startPage + 4);
+        
+        if (currentPage > 1) {
+            addPageButton(1, 'First');
+            addPageButton(currentPage - 1, '&laquo;');
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            addPageButton(i, i.toString(), i === currentPage);
+        }
+        
+        if (currentPage < totalPages) {
+            addPageButton(currentPage + 1, '&raquo;');
+            addPageButton(totalPages, 'Last');
+        }
+        
+        function addPageButton(pageNum, text, isActive = false) {
+            const button = document.createElement('button');
+            button.className = `btn ${isActive ? 'btn-primary' : 'btn-secondary'}`;
+            button.style.margin = '0 2px';
+            button.innerHTML = text;
+            button.onclick = () => {
+                currentPage = pageNum;
+                loadDepartments();
+            };
+            pagination.appendChild(button);
+        }
+    }
+</script>
+{{end}}
+
+{{template "admin/layouts/main.html" .}}

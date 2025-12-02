@@ -1,0 +1,225 @@
+{{define "content"}}
+<!-- 页面标题 -->
+<div class="mb-3">
+    <h4 class="text-center font-bold">教学活动</h4>
+</div>
+
+<!-- 筛选栏 -->
+<div class="mobile-card mb-3">
+    <div class="row g-2 p-2">
+        <div class="col-4">
+            <select class="form-select form-select-sm" id="activityType">
+                <option value="all">全部类型</option>
+                <option value="lecture">讲座</option>
+                <option value="case">病例讨论</option>
+                <option value="skill">技能培训</option>
+                <option value="seminar">研讨会</option>
+            </select>
+        </div>
+        <div class="col-4">
+            <select class="form-select form-select-sm" id="activityStatus">
+                <option value="all">全部状态</option>
+                <option value="upcoming">即将开始</option>
+                <option value="ongoing">进行中</option>
+                <option value="completed">已结束</option>
+            </select>
+        </div>
+        <div class="col-4">
+            <button class="btn btn-primary btn-sm w-100" onclick="filterActivities()">
+                <i class="fa fa-filter"></i> 筛选
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 即将开始的活动 -->
+<div class="mobile-card mb-3">
+    <div class="card-header">
+        <h5 class="card-title">即将开始</h5>
+    </div>
+    <div class="mobile-list">
+        {{if .UpcomingActivities}}
+        {{range .UpcomingActivities}}
+        <div class="list-item">
+            <div class="list-icon" style="background-color: #fff3cd;">
+                <i class="fa fa-clock-o"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">{{.Title}}</div>
+                <div class="list-subtitle">
+                    {{.DepartmentName}} · {{formatDateTime .StartTime}}
+                    <span class="badge ml-2 bg-warning">即将开始</span>
+                </div>
+            </div>
+            <button class="btn btn-link text-muted" onclick="viewActivityDetail({{.ID}})">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+        </div>
+        {{end}}
+        {{else}}
+        <div class="text-center py-4">
+            <p class="text-muted">暂无即将开始的活动</p>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<!-- 历史活动 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">历史活动</h5>
+    </div>
+    <div class="mobile-list">
+        {{if .PastActivities}}
+        {{range .PastActivities}}
+        <div class="list-item">
+            <div class="list-icon" style="background-color: #f8f9fa;">
+                <i class="fa fa-history"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">{{.Title}}</div>
+                <div class="list-subtitle">
+                    {{.DepartmentName}} · {{formatDateTime .StartTime}}
+                    <span class="badge ml-2 bg-secondary">已结束</span>
+                </div>
+                {{if .HasAttended}}
+                <div class="list-subtitle mt-1">
+                    <i class="fa fa-check-circle text-success"></i> 已参加
+                </div>
+                {{else}}
+                <div class="list-subtitle mt-1">
+                    <i class="fa fa-times-circle text-danger"></i> 未参加
+                </div>
+                {{end}}
+            </div>
+            <button class="btn btn-link text-muted" onclick="viewActivityDetail({{.ID}})">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+        </div>
+        {{end}}
+        {{else}}
+        <div class="text-center py-4">
+            <p class="text-muted">暂无历史活动</p>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<!-- 活动详情模态框 -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1" aria-labelledby="activityDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="activityDetailModalLabel">活动详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="activityDetailContent">
+                <!-- 活动详情内容将由JS动态生成 -->
+                <div class="loading">
+                    <i class="fa fa-spinner fa-spin"></i> 加载中...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" id="joinActivityBtn">参加活动</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function initPage() {
+    // 加载教学活动数据
+    loadActivitiesData();
+    
+    // 绑定筛选事件
+    document.getElementById('activityType').addEventListener('change', filterActivities);
+    document.getElementById('activityStatus').addEventListener('change', filterActivities);
+}
+
+async function loadActivitiesData() {
+    try {
+        // 这里可以通过API加载实际数据
+        // const response = await apiRequest('/api/mobile/activities');
+        // updateActivitiesUI(response.data);
+        
+        console.log('教学活动数据已加载');
+    } catch (error) {
+        console.error('加载教学活动数据失败', error);
+    }
+}
+
+function filterActivities() {
+    const type = document.getElementById('activityType').value;
+    const status = document.getElementById('activityStatus').value;
+    
+    console.log('筛选活动:', { type, status });
+    // 这里可以根据筛选条件重新加载数据
+    // loadActivitiesData(type, status);
+}
+
+function viewActivityDetail(id) {
+    const modal = new bootstrap.Modal(document.getElementById('activityDetailModal'));
+    const content = document.getElementById('activityDetailContent');
+    const joinBtn = document.getElementById('joinActivityBtn');
+    
+    // 显示加载状态
+    content.innerHTML = '<div class="loading"><i class="fa fa-spinner fa-spin"></i> 加载中...</div>';
+    
+    // 模拟加载活动详情
+    setTimeout(() => {
+        content.innerHTML = `
+            <div class="info-item">
+                <span class="info-label">活动名称</span>
+                <span class="info-value">内科病例讨论：急性 myocardial infarction 的诊断与治疗</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">主讲人</span>
+                <span class="info-value">张教授</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">科室</span>
+                <span class="info-value">心内科</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">时间</span>
+                <span class="info-value">2023-06-15 14:00-16:00</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">地点</span>
+                <span class="info-value">教学大楼302会议室</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">活动类型</span>
+                <span class="info-value">病例讨论</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">参与人数</span>
+                <span class="info-value">25/30人</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">活动简介</span>
+                <span class="info-value text-left">本次病例讨论将围绕急性心肌梗死的典型病例展开，包括诊断标准、鉴别诊断、治疗方案选择以及最新指南解读。适合内科及相关科室规培学员参加。</span>
+            </div>
+        `;
+        
+        // 根据活动状态决定是否显示参加按钮
+        joinBtn.style.display = 'block'; // 或 'none'
+    }, 500);
+    
+    modal.show();
+}
+
+function joinActivity(id) {
+    // 参加活动
+    alert(`参加活动ID: ${id}`);
+    const modal = bootstrap.Modal.getInstance(document.getElementById('activityDetailModal'));
+    modal.hide();
+}
+
+// 绑定参加活动按钮事件
+document.getElementById('joinActivityBtn').addEventListener('click', function() {
+    joinActivity(1); // 假设当前查看的是ID为1的活动
+});
+</script>
+{{end}}

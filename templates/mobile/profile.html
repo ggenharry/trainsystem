@@ -1,0 +1,246 @@
+{{define "content"}}
+<!-- 用户基本信息卡片 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">个人信息</h5>
+        <button class="btn btn-link text-muted" onclick="editProfile()">
+            <i class="fa fa-pencil"></i> 编辑
+        </button>
+    </div>
+    <div class="text-center mb-3">
+        <div class="w-24 h-24 rounded-full bg-primary text-white flex items-center justify-center mx-auto">
+            <i class="fa fa-user" style="font-size: 36px;"></i>
+        </div>
+        <h4 class="mt-2">{{.User.Name}}</h4>
+        <p class="text-muted">{{.User.StudentID}}</p>
+    </div>
+    <div class="info-item">
+        <span class="info-label">姓名</span>
+        <span class="info-value">{{.User.Name}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">性别</span>
+        <span class="info-value">{{.User.Gender}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">出生日期</span>
+        <span class="info-value">{{formatDate .User.BirthDate}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">联系电话</span>
+        <span class="info-value">{{.User.Phone}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">电子邮箱</span>
+        <span class="info-value">{{.User.Email}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">专业</span>
+        <span class="info-value">{{.User.Major}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">规培开始时间</span>
+        <span class="info-value">{{formatDate .User.TrainingStartDate}}</span>
+    </div>
+</div>
+
+<!-- 学习统计卡片 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">学习统计</h5>
+    </div>
+    <div class="row text-center">
+        <div class="col-4">
+            <div class="fs-3 font-bold text-primary">{{.Stats.RotationCount}}</div>
+            <div class="text-sm text-muted">已完成轮转</div>
+        </div>
+        <div class="col-4">
+            <div class="fs-3 font-bold text-success">{{.Stats.AttendedActivities}}</div>
+            <div class="text-sm text-muted">参加活动</div>
+        </div>
+        <div class="col-4">
+            <div class="fs-3 font-bold text-warning">{{.Stats.CertificationProgress}}%</div>
+            <div class="text-sm text-muted">证书进度</div>
+        </div>
+    </div>
+</div>
+
+<!-- 功能菜单 -->
+<div class="mobile-card">
+    <div class="mobile-list">
+        <div class="list-item" onclick="viewDocuments()">
+            <div class="list-icon">
+                <i class="fa fa-file-text-o"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">我的文档</div>
+            </div>
+            <i class="fa fa-chevron-right text-muted"></i>
+        </div>
+        <div class="list-item" onclick="viewEvaluations()">
+            <div class="list-icon">
+                <i class="fa fa-star"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">我的评价</div>
+            </div>
+            <i class="fa fa-chevron-right text-muted"></i>
+        </div>
+        <div class="list-item" onclick="viewSettings()">
+            <div class="list-icon">
+                <i class="fa fa-cog"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">设置</div>
+            </div>
+            <i class="fa fa-chevron-right text-muted"></i>
+        </div>
+        <div class="list-item" onclick="viewHelp()">
+            <div class="list-icon">
+                <i class="fa fa-question-circle-o"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">帮助中心</div>
+            </div>
+            <i class="fa fa-chevron-right text-muted"></i>
+        </div>
+        <div class="list-item" onclick="viewAbout()">
+            <div class="list-icon">
+                <i class="fa fa-info-circle"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">关于系统</div>
+            </div>
+            <i class="fa fa-chevron-right text-muted"></i>
+        </div>
+    </div>
+</div>
+
+<!-- 退出登录按钮 -->
+<div class="mt-4">
+    <button class="btn btn-danger w-100" onclick="logout()">
+        <i class="fa fa-sign-out"></i> 退出登录
+    </button>
+</div>
+
+<!-- 编辑个人信息模态框 -->
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editProfileModalLabel">编辑个人信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProfileForm">
+                    <div class="mb-3">
+                        <label for="editName" class="form-label">姓名</label>
+                        <input type="text" class="form-control" id="editName" value="{{.User.Name}}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="editGender" class="form-label">性别</label>
+                        <select class="form-select" id="editGender">
+                            <option value="男" {{if eq .User.Gender "男"}}selected{{end}}>男</option>
+                            <option value="女" {{if eq .User.Gender "女"}}selected{{end}}>女</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editBirthDate" class="form-label">出生日期</label>
+                        <input type="date" class="form-control" id="editBirthDate" value="{{.User.BirthDate}}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="editPhone" class="form-label">联系电话</label>
+                        <input type="tel" class="form-control" id="editPhone" value="{{.User.Phone}}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="editEmail" class="form-label">电子邮箱</label>
+                        <input type="email" class="form-control" id="editEmail" value="{{.User.Email}}">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveProfile()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function initPage() {
+    // 加载个人信息数据
+    loadProfileData();
+}
+
+async function loadProfileData() {
+    try {
+        // 这里可以通过API加载实际数据
+        // const response = await apiRequest('/api/mobile/profile');
+        // updateProfileUI(response.data);
+        
+        console.log('个人信息数据已加载');
+    } catch (error) {
+        console.error('加载个人信息数据失败', error);
+    }
+}
+
+function editProfile() {
+    const modal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+    modal.show();
+}
+
+async function saveProfile() {
+    try {
+        const form = document.getElementById('editProfileForm');
+        const data = {
+            name: document.getElementById('editName').value,
+            gender: document.getElementById('editGender').value,
+            birthDate: document.getElementById('editBirthDate').value,
+            phone: document.getElementById('editPhone').value,
+            email: document.getElementById('editEmail').value
+        };
+        
+        // 这里可以通过API保存数据
+        // const response = await apiRequest('/api/mobile/profile', 'PUT', data);
+        
+        alert('保存成功');
+        const modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
+        modal.hide();
+        
+        // 重新加载数据
+        loadProfileData();
+    } catch (error) {
+        console.error('保存个人信息失败', error);
+        alert('保存失败，请稍后重试');
+    }
+}
+
+function viewDocuments() {
+    alert('查看我的文档功能将在未来版本中实现');
+}
+
+function viewEvaluations() {
+    alert('查看我的评价功能将在未来版本中实现');
+}
+
+function viewSettings() {
+    alert('设置功能将在未来版本中实现');
+}
+
+function viewHelp() {
+    alert('帮助中心功能将在未来版本中实现');
+}
+
+function viewAbout() {
+    alert('关于系统：医学规培管理系统 v1.0.0\n为医学规培学员提供轮转管理、教学活动、考核评价等功能');
+}
+
+// 重写logout函数，增加确认提示
+window.logout = function() {
+    if (confirm('确定要退出登录吗？')) {
+        localStorage.removeItem('token');
+        window.location.href = '/mobile/login';
+    }
+};
+</script>
+{{end}}

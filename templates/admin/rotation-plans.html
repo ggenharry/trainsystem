@@ -1,0 +1,536 @@
+{{define "content"}}
+<div class="page-header">
+    <h1 class="page-title">轮转计划管理</h1>
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="openAddPlanModal()">
+            <i class="fa fa-plus"></i> 新增计划
+        </button>
+        <button class="btn btn-secondary" onclick="batchAssign()">
+            <i class="fa fa-users"></i> 批量分配
+        </button>
+        <button class="btn btn-secondary" onclick="exportPlans()">
+            <i class="fa fa-download"></i> 导出数据
+        </button>
+    </div>
+</div>
+
+<!-- 搜索和筛选区域 -->
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-body">
+        <div class="row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 15px; align-items: end;">
+            <div class="form-group">
+                <label class="form-label">计划名称</label>
+                <input type="text" id="searchName" class="form-control" placeholder="请输入计划名称">
+            </div>
+            <div class="form-group">
+                <label class="form-label">科室</label>
+                <select id="searchDepartment" class="form-control">
+                    <option value="">全部科室</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">开始日期</label>
+                <input type="date" id="searchStartDate" class="form-control">
+            </div>
+            <div class="form-group">
+                <label class="form-label">结束日期</label>
+                <input type="date" id="searchEndDate" class="form-control">
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="searchPlans()">
+                    <i class="fa fa-search"></i> 搜索
+                </button>
+                <button class="btn btn-secondary" onclick="resetSearch()" style="margin-left: 10px;">
+                    <i class="fa fa-refresh"></i> 重置
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据表格 -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                        </th>
+                        <th>计划名称</th>
+                        <th>科室</th>
+                        <th>开始日期</th>
+                        <th>结束日期</th>
+                        <th>学员数量</th>
+                        <th>负责人</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="rotationPlansTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页控件 -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+            <div>
+                共 <span id="totalCount">0</span> 条数据
+            </div>
+            <div class="pagination" id="pagination">
+                <!-- 动态生成分页按钮 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增/编辑轮转计划模态框 -->
+<div class="modal" id="planModal" tabindex="-1" aria-labelledby="planModalLabel" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="planModalLabel">新增轮转计划</h5>
+                <button type="button" class="btn-close" onclick="closePlanModal()"></button>
+            </div>
+            <div class="modal-body">
+                <form id="planForm">
+                    <input type="hidden" id="planId">
+                    <div class="row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">计划名称 *</label>
+                            <input type="text" id="formName" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">科室 *</label>
+                            <select id="formDepartmentId" class="form-control" required>
+                                <option value="">请选择科室</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">轮转周期(月) *</label>
+                            <input type="number" id="formCycle" class="form-control" min="1" max="12" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">最大学员数 *</label>
+                            <input type="number" id="formMaxStudents" class="form-control" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">开始日期 *</label>
+                            <input type="date" id="formStartDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">结束日期 *</label>
+                            <input type="date" id="formEndDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">负责人 *</label>
+                            <select id="formManagerId" class="form-control" required>
+                                <option value="">请选择负责人</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">状态 *</label>
+                            <select id="formStatus" class="form-control" required>
+                                <option value="draft">草稿</option>
+                                <option value="active">进行中</option>
+                                <option value="completed">已完成</option>
+                                <option value="cancelled">已取消</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label class="form-label">轮转目标</label>
+                            <textarea id="formObjectives" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label class="form-label">轮转内容</label>
+                            <textarea id="formContent" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label class="form-label">评估标准</label>
+                            <textarea id="formEvaluationCriteria" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closePlanModal()">取消</button>
+                <button type="button" class="btn btn-primary" onclick="savePlan()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面加载时获取数据
+    let currentPage = 1;
+    const pageSize = 10;
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadRotationPlans();
+        await loadDepartments();
+        await loadManagers();
+    });
+
+    // 加载轮转计划列表
+    async function loadRotationPlans() {
+        try {
+            const name = document.getElementById('searchName').value;
+            const department = document.getElementById('searchDepartment').value;
+            const startDate = document.getElementById('searchStartDate').value;
+            const endDate = document.getElementById('searchEndDate').value;
+            
+            const queryParams = new URLSearchParams({
+                page: currentPage,
+                page_size: pageSize
+            });
+            
+            if (name) queryParams.append('name', name);
+            if (department) queryParams.append('department_id', department);
+            if (startDate) queryParams.append('start_date', startDate);
+            if (endDate) queryParams.append('end_date', endDate);
+            
+            const data = await apiRequest(`/api/v1/rotation-plans?${queryParams.toString()}`);
+            const tableBody = document.getElementById('rotationPlansTable');
+            tableBody.innerHTML = '';
+            
+            if (data && data.items && data.items.length > 0) {
+                data.items.forEach(plan => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="plan-checkbox" value="${plan.id}"></td>
+                        <td>${plan.name}</td>
+                        <td>${plan.departmentName}</td>
+                        <td>${formatDate(plan.startDate)}</td>
+                        <td>${formatDate(plan.endDate)}</td>
+                        <td>${plan.studentCount || 0}/${plan.maxStudents}</td>
+                        <td>${plan.managerName}</td>
+                        <td>${getStatusBadge(plan.status)}</td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm" onclick="viewPlan(${plan.id})">查看</a>
+                            <a href="#" class="btn btn-warning btn-sm" onclick="editPlan(${plan.id})">编辑</a>
+                            <button class="btn btn-info btn-sm" onclick="assignStudents(${plan.id})">分配学员</button>
+                            <button class="btn btn-danger btn-sm" onclick="deletePlan(${plan.id})">删除</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                document.getElementById('totalCount').textContent = data.total || 0;
+                renderPagination(data.total || 0);
+            } else {
+                // 使用模拟数据
+                const mockPlans = [
+                    { id: 1, name: '2023年内科第一季度轮转计划', departmentName: '内科', startDate: '2023-01-01', endDate: '2023-03-31', studentCount: 8, maxStudents: 10, managerName: '王教授', status: 'completed' },
+                    { id: 2, name: '2023年外科第一季度轮转计划', departmentName: '外科', startDate: '2023-01-01', endDate: '2023-03-31', studentCount: 6, maxStudents: 8, managerName: '李教授', status: 'completed' },
+                    { id: 3, name: '2023年内科第二季度轮转计划', departmentName: '内科', startDate: '2023-04-01', endDate: '2023-06-30', studentCount: 10, maxStudents: 10, managerName: '王教授', status: 'completed' },
+                    { id: 4, name: '2023年外科第二季度轮转计划', departmentName: '外科', startDate: '2023-04-01', endDate: '2023-06-30', studentCount: 7, maxStudents: 8, managerName: '李教授', status: 'completed' },
+                    { id: 5, name: '2023年内科第三季度轮转计划', departmentName: '内科', startDate: '2023-07-01', endDate: '2023-09-30', studentCount: 9, maxStudents: 10, managerName: '王教授', status: 'completed' },
+                    { id: 6, name: '2023年外科第三季度轮转计划', departmentName: '外科', startDate: '2023-07-01', endDate: '2023-09-30', studentCount: 8, maxStudents: 8, managerName: '李教授', status: 'completed' },
+                    { id: 7, name: '2023年内科第四季度轮转计划', departmentName: '内科', startDate: '2023-10-01', endDate: '2023-12-31', studentCount: 10, maxStudents: 10, managerName: '王教授', status: 'completed' },
+                    { id: 8, name: '2023年外科第四季度轮转计划', departmentName: '外科', startDate: '2023-10-01', endDate: '2023-12-31', studentCount: 8, maxStudents: 8, managerName: '李教授', status: 'completed' },
+                    { id: 9, name: '2024年内科第一季度轮转计划', departmentName: '内科', startDate: '2024-01-01', endDate: '2024-03-31', studentCount: 0, maxStudents: 10, managerName: '王教授', status: 'draft' },
+                    { id: 10, name: '2024年外科第一季度轮转计划', departmentName: '外科', startDate: '2024-01-01', endDate: '2024-03-31', studentCount: 0, maxStudents: 8, managerName: '李教授', status: 'draft' },
+                ];
+                
+                mockPlans.forEach(plan => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="plan-checkbox" value="${plan.id}"></td>
+                        <td>${plan.name}</td>
+                        <td>${plan.departmentName}</td>
+                        <td>${plan.startDate}</td>
+                        <td>${plan.endDate}</td>
+                        <td>${plan.studentCount || 0}/${plan.maxStudents}</td>
+                        <td>${plan.managerName}</td>
+                        <td>${getStatusBadge(plan.status)}</td>
+                        <td>
+                            <a href="#" class="btn btn-primary btn-sm">查看</a>
+                            <a href="#" class="btn btn-warning btn-sm">编辑</a>
+                            <button class="btn btn-info btn-sm">分配学员</button>
+                            <button class="btn btn-danger btn-sm">删除</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                document.getElementById('totalCount').textContent = mockPlans.length;
+                renderPagination(mockPlans.length);
+            }
+        } catch (error) {
+            console.error('Failed to load rotation plans:', error);
+        }
+    }
+
+    // 加载科室列表
+    async function loadDepartments() {
+        try {
+            const data = await apiRequest('/api/v1/departments');
+            const deptSelect = document.getElementById('searchDepartment');
+            const formDeptSelect = document.getElementById('formDepartmentId');
+            
+            if (data && data.items && data.items.length > 0) {
+                data.items.forEach(dept => {
+                    // 添加到搜索下拉框
+                    const option1 = document.createElement('option');
+                    option1.value = dept.id;
+                    option1.textContent = dept.name;
+                    deptSelect.appendChild(option1);
+                    
+                    // 添加到表单下拉框
+                    const option2 = document.createElement('option');
+                    option2.value = dept.id;
+                    option2.textContent = dept.name;
+                    formDeptSelect.appendChild(option2);
+                });
+            } else {
+                // 添加模拟数据
+                const mockDepartments = [
+                    { id: 1, name: '内科' },
+                    { id: 2, name: '外科' },
+                    { id: 3, name: '妇产科' },
+                    { id: 4, name: '儿科' },
+                    { id: 5, name: '神经科' },
+                    { id: 6, name: '精神科' },
+                    { id: 7, name: '皮肤科' },
+                    { id: 8, name: '眼科' }
+                ];
+                mockDepartments.forEach(dept => {
+                    // 添加到搜索下拉框
+                    const option1 = document.createElement('option');
+                    option1.value = dept.id;
+                    option1.textContent = dept.name;
+                    deptSelect.appendChild(option1);
+                    
+                    // 添加到表单下拉框
+                    const option2 = document.createElement('option');
+                    option2.value = dept.id;
+                    option2.textContent = dept.name;
+                    formDeptSelect.appendChild(option2);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load departments:', error);
+        }
+    }
+
+    // 加载负责人列表
+    async function loadManagers() {
+        try {
+            const data = await apiRequest('/api/v1/users?type=teacher');
+            const managerSelect = document.getElementById('formManagerId');
+            
+            if (data && data.items && data.items.length > 0) {
+                data.items.forEach(manager => {
+                    const option = document.createElement('option');
+                    option.value = manager.id;
+                    option.textContent = manager.name;
+                    managerSelect.appendChild(option);
+                });
+            } else {
+                // 添加模拟数据
+                const mockManagers = [
+                    { id: 1, name: '王教授' },
+                    { id: 2, name: '李教授' },
+                    { id: 3, name: '张教授' },
+                    { id: 4, name: '赵教授' },
+                    { id: 5, name: '刘教授' }
+                ];
+                mockManagers.forEach(manager => {
+                    const option = document.createElement('option');
+                    option.value = manager.id;
+                    option.textContent = manager.name;
+                    managerSelect.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Failed to load managers:', error);
+        }
+    }
+
+    // 搜索轮转计划
+    function searchPlans() {
+        currentPage = 1;
+        loadRotationPlans();
+    }
+
+    // 重置搜索
+    function resetSearch() {
+        document.getElementById('searchName').value = '';
+        document.getElementById('searchDepartment').value = '';
+        document.getElementById('searchStartDate').value = '';
+        document.getElementById('searchEndDate').value = '';
+        currentPage = 1;
+        loadRotationPlans();
+    }
+
+    // 全选/取消全选
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.plan-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = selectAll.checked;
+        });
+    }
+
+    // 打开新增轮转计划模态框
+    function openAddPlanModal() {
+        document.getElementById('planModalLabel').textContent = '新增轮转计划';
+        document.getElementById('planForm').reset();
+        document.getElementById('planId').value = '';
+        document.getElementById('planModal').style.display = 'block';
+    }
+
+    // 关闭模态框
+    function closePlanModal() {
+        document.getElementById('planModal').style.display = 'none';
+    }
+
+    // 编辑轮转计划
+    async function editPlan(id) {
+        try {
+            const plan = await apiRequest(`/api/v1/rotation-plans/${id}`);
+            if (plan) {
+                document.getElementById('planModalLabel').textContent = '编辑轮转计划';
+                document.getElementById('planId').value = plan.id;
+                document.getElementById('formName').value = plan.name;
+                document.getElementById('formDepartmentId').value = plan.departmentId;
+                document.getElementById('formCycle').value = plan.cycle;
+                document.getElementById('formMaxStudents').value = plan.maxStudents;
+                document.getElementById('formStartDate').value = plan.startDate;
+                document.getElementById('formEndDate').value = plan.endDate;
+                document.getElementById('formManagerId').value = plan.managerId;
+                document.getElementById('formStatus').value = plan.status;
+                document.getElementById('formObjectives').value = plan.objectives;
+                document.getElementById('formContent').value = plan.content;
+                document.getElementById('formEvaluationCriteria').value = plan.evaluationCriteria;
+                document.getElementById('planModal').style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Failed to get rotation plan:', error);
+        }
+    }
+
+    // 保存轮转计划
+    async function savePlan() {
+        try {
+            const id = document.getElementById('planId').value;
+            const planData = {
+                name: document.getElementById('formName').value,
+                departmentId: document.getElementById('formDepartmentId').value,
+                cycle: document.getElementById('formCycle').value,
+                maxStudents: document.getElementById('formMaxStudents').value,
+                startDate: document.getElementById('formStartDate').value,
+                endDate: document.getElementById('formEndDate').value,
+                managerId: document.getElementById('formManagerId').value,
+                status: document.getElementById('formStatus').value,
+                objectives: document.getElementById('formObjectives').value,
+                content: document.getElementById('formContent').value,
+                evaluationCriteria: document.getElementById('formEvaluationCriteria').value
+            };
+            
+            let method = 'POST';
+            let url = '/api/v1/rotation-plans';
+            
+            if (id) {
+                method = 'PUT';
+                url = `/api/v1/rotation-plans/${id}`;
+            }
+            
+            await apiRequest(url, method, planData);
+            closePlanModal();
+            loadRotationPlans();
+        } catch (error) {
+            console.error('Failed to save rotation plan:', error);
+        }
+    }
+
+    // 删除轮转计划
+    async function deletePlan(id) {
+        if (confirm('确定要删除该轮转计划吗？删除后相关轮转记录将受到影响！')) {
+            try {
+                await apiRequest(`/api/v1/rotation-plans/${id}`, 'DELETE');
+                loadRotationPlans();
+            } catch (error) {
+                console.error('Failed to delete rotation plan:', error);
+            }
+        }
+    }
+
+    // 分配学员
+    function assignStudents(planId) {
+        alert(`将为轮转计划 ${planId} 分配学员，功能将在未来版本中实现`);
+    }
+
+    // 批量分配
+    function batchAssign() {
+        const selectedPlans = Array.from(document.querySelectorAll('.plan-checkbox:checked'))
+            .map(checkbox => checkbox.value);
+        
+        if (selectedPlans.length === 0) {
+            alert('请选择至少一个轮转计划');
+            return;
+        }
+        
+        alert(`将为选中的 ${selectedPlans.length} 个轮转计划批量分配学员，功能将在未来版本中实现`);
+    }
+
+    // 导出轮转计划数据
+    function exportPlans() {
+        alert('导出功能将在未来版本中实现');
+    }
+
+    // 渲染分页控件
+    function renderPagination(totalCount) {
+        const totalPages = Math.ceil(totalCount / pageSize);
+        const pagination = document.getElementById('pagination');
+        pagination.innerHTML = '';
+        
+        // 简化的分页实现
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, startPage + 4);
+        
+        if (currentPage > 1) {
+            addPageButton(1, 'First');
+            addPageButton(currentPage - 1, '&laquo;');
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            addPageButton(i, i.toString(), i === currentPage);
+        }
+        
+        if (currentPage < totalPages) {
+            addPageButton(currentPage + 1, '&raquo;');
+            addPageButton(totalPages, 'Last');
+        }
+        
+        function addPageButton(pageNum, text, isActive = false) {
+            const button = document.createElement('button');
+            button.className = `btn ${isActive ? 'btn-primary' : 'btn-secondary'}`;
+            button.style.margin = '0 2px';
+            button.innerHTML = text;
+            button.onclick = () => {
+                currentPage = pageNum;
+                loadRotationPlans();
+            };
+            pagination.appendChild(button);
+        }
+    }
+
+    // 获取状态标签
+    function getStatusBadge(status) {
+        const statusMap = {
+            'draft': { text: '草稿', class: 'bg-secondary' },
+            'active': { text: '进行中', class: 'bg-success' },
+            'completed': { text: '已完成', class: 'bg-primary' },
+            'cancelled': { text: '已取消', class: 'bg-danger' }
+        };
+        
+        const statusInfo = statusMap[status] || { text: status, class: 'bg-primary' };
+        return `<span class="badge ${statusInfo.class}">${statusInfo.text}</span>`;
+    }
+</script>
+{{end}}
+
+{{template "admin/layouts/main.html" .}}

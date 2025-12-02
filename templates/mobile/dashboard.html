@@ -1,0 +1,180 @@
+{{define "content"}}
+<!-- 用户信息卡片 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">学员信息</h5>
+    </div>
+    <div class="info-item">
+        <span class="info-label">姓名</span>
+        <span class="info-value">{{.User.Name}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">学号</span>
+        <span class="info-value">{{.User.StudentID}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">专业</span>
+        <span class="info-value">{{.User.Major}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">规培阶段</span>
+        <span class="info-value">{{.User.TrainingPhase}}</span>
+    </div>
+</div>
+
+<!-- 当前轮转信息卡片 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">当前轮转</h5>
+        <a href="/mobile/rotations" class="card-action">查看全部</a>
+    </div>
+    {{if .CurrentRotation}}
+    <div class="info-item">
+        <span class="info-label">科室</span>
+        <span class="info-value">{{.CurrentRotation.DepartmentName}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">导师</span>
+        <span class="info-value">{{.CurrentRotation.MentorName}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">起止时间</span>
+        <span class="info-value">{{formatDate .CurrentRotation.StartDate}} - {{formatDate .CurrentRotation.EndDate}}</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">进度</span>
+        <div class="info-value" style="display: flex; align-items: center; gap: 8px;">
+            <div style="flex: 1; height: 6px; background-color: #e9ecef; border-radius: 3px; overflow: hidden;">
+                <div style="width: {{.CurrentRotation.Progress}}%; height: 100%; background-color: #007bff; border-radius: 3px;"></div>
+            </div>
+            <span>{{.CurrentRotation.Progress}}%</span>
+        </div>
+    </div>
+    {{else}}
+    <div class="text-center py-4">
+        <p class="text-muted mb-1">暂无进行中的轮转</p>
+        <a href="/mobile/rotations" class="btn btn-primary btn-sm mt-2">查看轮转计划</a>
+    </div>
+    {{end}}
+</div>
+
+<!-- 任务统计卡片 -->
+<div class="row mb-3">
+    <div class="col-6">
+        <div class="mobile-card h-100">
+            <div class="card-header">
+                <h5 class="card-title">待完成任务</h5>
+            </div>
+            <div class="text-center py-3">
+                <div class="fs-3 font-bold text-danger">{{.TaskStats.PendingCount}}</div>
+                <div class="text-sm text-muted mt-1">项未完成</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="mobile-card h-100">
+            <div class="card-header">
+                <h5 class="card-title">本月学习时长</h5>
+            </div>
+            <div class="text-center py-3">
+                <div class="fs-3 font-bold text-success">{{.TaskStats.MonthlyHours}}</div>
+                <div class="text-sm text-muted mt-1">小时</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近活动列表 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">最近活动</h5>
+        <a href="/mobile/activities" class="card-action">更多</a>
+    </div>
+    <div class="mobile-list">
+        {{if .RecentActivities}}
+        {{range .RecentActivities}}
+        <div class="list-item">
+            <div class="list-icon">
+                <i class="fa fa-book"></i>
+            </div>
+            <div class="list-content">
+                <div class="list-title">{{.Title}}</div>
+                <div class="list-subtitle">{{.DepartmentName}} · {{formatDateTime .StartTime}}</div>
+            </div>
+        </div>
+        {{end}}
+        {{else}}
+        <div class="text-center py-4">
+            <p class="text-muted">暂无活动</p>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<!-- 学习进度卡片 -->
+<div class="mobile-card">
+    <div class="card-header">
+        <h5 class="card-title">学习进度</h5>
+        <a href="/mobile/progress" class="card-action">详情</a>
+    </div>
+    <div class="info-item">
+        <span class="info-label">理论学习</span>
+        <span class="info-value">{{.Progress.TheoryProgress}}%</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">临床实践</span>
+        <span class="info-value">{{.Progress.ClinicalProgress}}%</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">技能考核</span>
+        <span class="info-value">{{.Progress.SkillProgress}}%</span>
+    </div>
+    <div class="info-item">
+        <span class="info-label">总体完成度</span>
+        <span class="info-value">{{.Progress.OverallProgress}}%</span>
+    </div>
+</div>
+
+<script>
+function initPage() {
+    // 加载页面数据
+    loadDashboardData();
+}
+
+async function loadDashboardData() {
+    try {
+        // 这里可以通过API加载实际数据
+        // const response = await apiRequest('/api/mobile/dashboard');
+        // updateDashboardUI(response.data);
+        
+        console.log('仪表盘数据已加载');
+    } catch (error) {
+        console.error('加载仪表盘数据失败', error);
+    }
+}
+
+function updateDashboardUI(data) {
+    // 更新UI元素
+    console.log('更新仪表盘UI', data);
+}
+
+// 下拉刷新功能（简化版）
+let startY;
+const mainContent = document.querySelector('.main-content');
+
+mainContent.addEventListener('touchstart', (e) => {
+    startY = e.touches[0].pageY;
+});
+
+mainContent.addEventListener('touchmove', (e) => {
+    const moveY = e.touches[0].pageY;
+    const scrollTop = mainContent.scrollTop;
+    
+    // 只有当滚动到顶部且继续下拉时才执行刷新
+    if (scrollTop <= 0 && moveY - startY > 80) {
+        loadDashboardData();
+        startY = moveY;
+    }
+});
+</script>
+{{end}}

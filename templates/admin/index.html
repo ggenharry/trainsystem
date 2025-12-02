@@ -1,0 +1,190 @@
+{{template "admin/layouts/main.html" .}}
+
+{{define "content"}}
+<div class="dashboard-container">
+    <div class="dashboard-cards">
+        <div class="card">
+            <div class="card-icon"><i class="fa fa-users"></i></div>
+            <div class="card-title">总学员数</div>
+            <div class="card-value" id="totalStudents">0</div>
+        </div>
+        <div class="card">
+            <div class="card-icon"><i class="fa fa-user-md"></i></div>
+            <div class="card-title">总导师数</div>
+            <div class="card-value" id="totalTeachers">0</div>
+        </div>
+        <div class="card">
+            <div class="card-icon"><i class="fa fa-hospital-o"></i></div>
+            <div class="card-title">总科室数</div>
+            <div class="card-value" id="totalDepartments">0</div>
+        </div>
+        <div class="card">
+            <div class="card-icon"><i class="fa fa-calendar"></i></div>
+            <div class="card-title">本月教学活动</div>
+            <div class="card-value" id="monthlyActivities">0</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3 class="section-title">最新轮转计划</h3>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>学员姓名</th>
+                        <th>开始时间</th>
+                        <th>结束时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="rotationPlansTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3 class="section-title">即将开始的教学活动</h3>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>活动名称</th>
+                        <th>科室</th>
+                        <th>活动类型</th>
+                        <th>开始时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="upcomingActivitiesTable">
+                    <!-- 动态加载数据 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面加载时获取用户信息和统计数据
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadUserInfo();
+        await loadDashboardData();
+        await loadRotationPlans();
+        await loadUpcomingActivities();
+    });
+
+    // 加载用户信息
+    async function loadUserInfo() {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/admin/login';
+                return;
+            }
+
+            // 这里可以调用API获取用户信息，暂时使用模拟数据
+            document.getElementById('username').textContent = '管理员';
+        } catch (error) {
+            console.error('Failed to load user info:', error);
+            window.location.href = '/admin/login';
+        }
+    }
+
+    // 加载仪表盘数据
+    async function loadDashboardData() {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/admin/login';
+                return;
+            }
+
+            // 这里可以调用API获取统计数据，暂时使用模拟数据
+            document.getElementById('totalStudents').textContent = '120';
+            document.getElementById('totalTeachers').textContent = '45';
+            document.getElementById('totalDepartments').textContent = '28';
+            document.getElementById('monthlyActivities').textContent = '15';
+        } catch (error) {
+            console.error('Failed to load dashboard data:', error);
+        }
+    }
+
+    // 加载最新轮转计划
+    async function loadRotationPlans() {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/admin/login';
+                return;
+            }
+
+            // 这里可以调用API获取轮转计划数据，暂时使用模拟数据
+            const rotationPlans = [
+                { id: 1, studentName: '张三', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+                { id: 2, studentName: '李四', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+                { id: 3, studentName: '王五', startTime: '2023-09-01', endTime: '2024-08-31', status: '进行中' },
+            ];
+
+            const tableBody = document.getElementById('rotationPlansTable');
+            tableBody.innerHTML = '';
+
+            rotationPlans.forEach(plan => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${plan.studentName}</td>
+                    <td>${plan.startTime}</td>
+                    <td>${plan.endTime}</td>
+                    <td>${plan.status}</td>
+                    <td>
+                        <a href="/admin/rotation-plans/${plan.id}" class="btn btn-primary">查看</a>
+                        <a href="/admin/rotation-plans/${plan.id}/edit" class="btn btn-warning">编辑</a>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        } catch (error) {
+            console.error('Failed to load rotation plans:', error);
+        }
+    }
+
+    // 加载即将开始的教学活动
+    async function loadUpcomingActivities() {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/admin/login';
+                return;
+            }
+
+            // 这里可以调用API获取教学活动数据，暂时使用模拟数据
+            const activities = [
+                { id: 1, name: '内科教学查房', department: '内科', type: '教学查房', startTime: '2023-09-15 14:30' },
+                { id: 2, name: '外科手术示教', department: '外科', type: '临床示教', startTime: '2023-09-16 09:00' },
+                { id: 3, name: '妇产科病例讨论', department: '妇产科', type: '病例讨论', startTime: '2023-09-18 16:00' },
+            ];
+
+            const tableBody = document.getElementById('upcomingActivitiesTable');
+            tableBody.innerHTML = '';
+
+            activities.forEach(activity => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${activity.name}</td>
+                    <td>${activity.department}</td>
+                    <td>${activity.type}</td>
+                    <td>${activity.startTime}</td>
+                    <td>
+                        <a href="/admin/activities/${activity.id}" class="btn btn-primary">查看</a>
+                        <a href="/admin/activities/${activity.id}/sign-in" class="btn btn-success">签到</a>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        } catch (error) {
+            console.error('Failed to load upcoming activities:', error);
+        }
+    }
+</script>
+{{end}}

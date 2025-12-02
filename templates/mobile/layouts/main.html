@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{.Title}} - 医学规培管理系统</title>
+    <!-- 引入Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 移动端自定义样式 -->
+    <style>
+        /* 全局样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            padding-top: 56px; /* 为顶部导航栏留出空间 */
+            padding-bottom: 60px; /* 为底部导航栏留出空间 */
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .mobile-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background-color: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+        }
+
+        .mobile-header .logo {
+            font-size: 18px;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .mobile-header .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .mobile-header .header-actions .btn {
+            min-width: unset;
+            padding: 8px;
+        }
+
+        /* 底部导航栏 */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: #fff;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            height: 100%;
+            color: #666;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            color: #007bff;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            padding: 16px;
+            padding-bottom: 24px;
+        }
+
+        /* 卡片样式 */
+        .mobile-card {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .card-action {
+            color: #007bff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        /* 信息项 */
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .info-value {
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 8px 16px;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+
+        /* 列表样式 */
+        .mobile-list {
+            background-color: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .list-item {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 18px;
+            color: #007bff;
+        }
+
+        .list-content {
+            flex: 1;
+        }
+
+        .list-title {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .list-subtitle {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* 徽章样式 */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* 分隔线 */
+        .divider {
+            height: 8px;
+            background-color: #f8f9fa;
+            margin: 16px 0;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 0;
+            color: #666;
+        }
+
+        /* 模态框样式调整 */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px;
+        }
+
+        .modal-body {
+            padding: 16px;
+        }
+
+        .modal-footer {
+            border-top: 1px solid #f0f0f0;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 响应式调整 */
+        @media (min-width: 768px) {
+            .mobile-nav {
+                display: none;
+            }
+            
+            body {
+                padding-bottom: 0;
+                max-width: 600px;
+                margin: 0 auto;
+                box-shadow: 0 0 16px rgba(0, 0, 0, 0.1);
+            }
+        }
+
+        /* 工具类 */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .mb-0 { margin-bottom: 0; }
+        .mb-1 { margin-bottom: 8px; }
+        .mb-2 { margin-bottom: 16px; }
+        .mb-3 { margin-bottom: 24px; }
+        .mt-0 { margin-top: 0; }
+        .mt-1 { margin-top: 8px; }
+        .mt-2 { margin-top: 16px; }
+        .mt-3 { margin-top: 24px; }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="mobile-header">
+        <div class="logo">医学规培管理</div>
+        <div class="header-actions">
+            <button class="btn btn-link text-muted" onclick="showNotifications()">
+                <i class="fa fa-bell-o"></i>
+            </button>
+            <button class="btn btn-link text-muted" onclick="showUserMenu()">
+                <i class="fa fa-user-o"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+        {{template "content" .}}
+    </main>
+
+    <!-- 底部导航栏 -->
+    <nav class="mobile-nav">
+        <a href="/mobile" class="nav-item {{if eq .ActiveTab "home"}}active{{end}}">
+            <i class="fa fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="/mobile/rotations" class="nav-item {{if eq .ActiveTab "rotations"}}active{{end}}">
+            <i class="fa fa-calendar"></i>
+            <span>轮转</span>
+        </a>
+        <a href="/mobile/activities" class="nav-item {{if eq .ActiveTab "activities"}}active{{end}}">
+            <i class="fa fa-book"></i>
+            <span>教学</span>
+        </a>
+        <a href="/mobile/evaluations" class="nav-item {{if eq .ActiveTab "evaluations"}}active{{end}}">
+            <i class="fa fa-star"></i>
+            <span>评价</span>
+        </a>
+        <a href="/mobile/profile" class="nav-item {{if eq .ActiveTab "profile"}}active{{end}}">
+            <i class="fa fa-user"></i>
+            <span>我的</span>
+        </a>
+    </nav>
+
+    <!-- 通用JS功能 -->
+    <script>
+        // API请求封装
+        async function apiRequest(url, method = 'GET', data = null) {
+            try {
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+                
+                // 从localStorage获取token
+                const token = localStorage.getItem('token');
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                const options = {
+                    method,
+                    headers
+                };
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                const response = await fetch(url, options);
+                
+                if (!response.ok) {
+                    // 处理未授权错误
+                    if (response.status === 401) {
+                        localStorage.removeItem('token');
+                        window.location.href = '/mobile/login';
+                        return;
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('API request failed:', error);
+                alert('网络请求失败，请稍后重试');
+                throw error;
+            }
+        }
+        
+        // 日期格式化
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            
+            return `${year}-${month}-${day}`;
+        }
+        
+        // 时间格式化
+        function formatDateTime(dateString) {
+            if (!dateString) return '';
+            
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            
+            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        }
+        
+        // 显示通知
+        function showNotifications() {
+            alert('通知功能将在未来版本中实现');
+        }
+        
+        // 显示用户菜单
+        function showUserMenu() {
+            if (confirm('是否前往个人中心？')) {
+                window.location.href = '/mobile/profile';
+            }
+        }
+        
+        // 显示加载状态
+        function showLoading(container) {
+            container.innerHTML = '<div class="loading"><i class="fa fa-spinner fa-spin"></i> 加载中...</div>';
+        }
+        
+        // 显示空状态
+        function showEmpty(container, message = '暂无数据') {
+            container.innerHTML = `<div class="loading">${message}</div>`;
+        }
+        
+        // 页面加载完成后的处理
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化页面数据
+            initPage();
+        });
+        
+        // 页面初始化函数（由具体页面实现）
+        function initPage() {
+            // 默认实现，具体页面可以覆盖
+        }
+        
+        // 退出登录
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('token');
+                window.location.href = '/mobile/login';
+            }
+        }
+        
+        // 计算相对时间
+        function getRelativeTime(dateString) {
+            if (!dateString) return '';
+            
+            const now = new Date();
+            const date = new Date(dateString);
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+            
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins}分钟前`;
+            if (diffHours < 24) return `${diffHours}小时前`;
+            if (diffDays < 30) return `${diffDays}天前`;
+            
+            return formatDate(dateString);
+        }
+    </script>
+
+    <!-- 引入Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
